@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>岗位价值评估系统</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --primary:#2563eb;--primary-light:#3b82f6;--primary-dark:#1d4ed8;
+  --success:#059669;--warning:#d97706;--danger:#dc2626;
+  --bg:#f1f5f9;--card:#fff;--text:#1e293b;--text-muted:#64748b;
+  --border:#e2e8f0;--shadow:0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06);
+  --radius:8px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border:none;border-radius:var(--radius);font-size:14px;font-weight:500;cursor:pointer;transition:.2s}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-dark)}
+.btn-success{background:var(--success);color:#fff}.btn-success:hover{opacity:.9}
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:hover{opacity:.9}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}.btn-outline:hover{background:var(--bg)}
+.btn-sm{padding:5px 12px;font-size:13px}
+.btn-lg{padding:12px 28px;font-size:16px}
+
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;margin-bottom:20px}
+.card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.card-header h2{font-size:18px;font-weight:600}
+.card-header h3{font-size:16px;font-weight:600}
+
+input,select,textarea{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius);font-size:14px;font-family:inherit;transition:.2s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+label{display:block;font-size:13px;font-weight:500;color:var(--text-muted);margin-bottom:4px}
+
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.form-group{margin-bottom:12px}
+
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border)}
+th{background:#f8fafc;font-weight:600;font-size:13px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px}
+tr:hover{background:#f8fafc}
+
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:500}
+.badge-green{background:#dcfce7;color:#166534}.badge-yellow{background:#fef3c7;color:#92400e}
+.badge-red{background:#fee2e2;color:#991b1b}.badge-blue{background:#dbeafe;color:#1e40af}
+.badge-gray{background:#f1f5f9;color:#475569}
+
+/* Landing page */
+.landing{text-align:center;padding:60px 20px}
+.landing h1{font-size:32px;margin-bottom:8px;background:linear-gradient(135deg,var(--primary),#7c3aed);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.landing p{color:var(--text-muted);font-size:16px;margin-bottom:40px}
+.landing-cards{display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:700px;margin:0 auto}
+.landing-card{padding:40px 30px;cursor:pointer;text-align:center;transition:.3s;border:2px solid transparent}
+.landing-card:hover{border-color:var(--primary);transform:translateY(-2px)}
+.landing-card .icon{font-size:48px;margin-bottom:16px}
+.landing-card h3{font-size:18px;margin-bottom:8px}
+.landing-card p{font-size:14px;margin-bottom:0}
+
+/* Sidebar nav */
+.layout{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.sidebar{background:#0f172a;color:#fff;padding:20px 0;position:fixed;width:240px;height:100vh;overflow-y:auto}
+.sidebar-brand{padding:0 20px 20px;border-bottom:1px solid #1e293b;margin-bottom:10px}
+.sidebar-brand h2{font-size:16px;color:#fff}
+.sidebar-brand span{font-size:12px;color:#64748b}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;color:#94a3b8;cursor:pointer;transition:.2s;font-size:14px;border-left:3px solid transparent}
+.nav-item:hover,.nav-item.active{background:#1e293b;color:#fff;border-left-color:var(--primary)}
+.main{margin-left:240px;padding:24px;max-width:1100px}
+
+/* Score scale */
+.scale-table th,.scale-table td{padding:8px;font-size:13px}
+.scale-option{cursor:pointer;padding:10px 14px;border:2px solid var(--border);border-radius:var(--radius);transition:.2s;background:#fff}
+.scale-option:hover{border-color:var(--primary-light)}
+.scale-option.selected{border-color:var(--primary);background:#eff6ff}
+
+/* Progress */
+.progress-bar{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:var(--primary);border-radius:99px;transition:.3s}
+
+/* Evaluator page */
+.eval-header{background:linear-gradient(135deg,var(--primary),#7c3aed);color:#fff;padding:30px;margin:-24px -24px 24px;border-radius:0 0 var(--radius) var(--radius)}
+.eval-header h1{font-size:24px;margin-bottom:4px}
+.eval-header p{opacity:.85}
+
+/* Modal */
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:1000;opacity:0;pointer-events:none;transition:.2s}
+.modal-overlay.show{opacity:1;pointer-events:auto}
+.modal{background:var(--card);border-radius:12px;padding:28px;max-width:560px;width:90%;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal h3{font-size:18px;margin-bottom:16px}
+
+/* Data code */
+.data-code{font-family:"SF Mono",Monaco,monospace;background:#0f172a;color:#22d3ee;padding:16px;border-radius:var(--radius);font-size:13px;word-break:break-all;line-height:1.8;max-height:200px;overflow-y:auto}
+
+/* Toast */
+.toast{position:fixed;top:20px;right:20px;padding:14px 20px;border-radius:var(--radius);color:#fff;font-size:14px;z-index:2000;transform:translateX(120%);transition:.3s}
+.toast.show{transform:translateX(0)}
+.toast-success{background:var(--success)}.toast-error{background:var(--danger)}.toast-warning{background:var(--warning)}
+
+/* Responsive */
+@media(max-width:768px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .main{margin-left:0}
+  .landing-cards{grid-template-columns:1fr}
+  .form-row{grid-template-columns:1fr}
+}
+
+.hidden{display:none!important}
+
+.tab-bar{display:flex;gap:4px;margin-bottom:20px;background:var(--card);padding:4px;border-radius:var(--radius);box-shadow:var(--shadow)}
+.tab{padding:8px 16px;border-radius:6px;cursor:pointer;font-size:14px;color:var(--text-muted);transition:.2s}
+.tab:hover{color:var(--text)}
+.tab.active{background:var(--primary);color:#fff}
+
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+.stat-card{background:var(--card);padding:20px;border-radius:var(--radius);box-shadow:var(--shadow);text-align:center}
+.stat-card .num{font-size:28px;font-weight:700;color:var(--primary)}
+.stat-card .label{font-size:13px;color:var(--text-muted)}
+
+.job-card{border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;transition:.2s;cursor:pointer;background:#fff}
+.job-card:hover{border-color:var(--primary-light);box-shadow:0 2px 8px rgba(37,99,235,.1)}
+
+.score-card{border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px;background:#fff}
+.score-card h4{font-size:15px;margin-bottom:4px;color:var(--primary)}
+.score-card .desc{font-size:13px;color:var(--text-muted);margin-bottom:12px}
+
+.factor-section{margin-bottom:32px}
+.factor-section h3{display:flex;align-items:center;gap:8px;font-size:17px;margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid var(--border)}
+.factor-section h3 .factor-weight{font-size:12px;background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:99px;font-weight:500}
+
+.level-tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600}
+.level-1{background:#dcfce7;color:#166534}.level-2{background:#d1fae5;color:#065f46}
+.level-3{background:#fef3c7;color:#92400e}.level-4{background:#fed7aa;color:#9a3412}
+.level-5{background:#fecaca;color:#991b1b}.level-6{background:#fce7f3;color:#9d174d}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+<div id="toast" class="toast"></div>
+<div id="modal-overlay" class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+// ==================== DATA DEFINITIONS ====================
+
+// Hay Guide Chart - Three Factors
+const FACTORS = [
+  {
+    id: 'knowledge',
+    name: '知识技能',
+    weight: 50,
+    description: '岗位所需的各类知识、技能和经验的综合水平',
+    subFactors: [
+      {
+        id: 'expertise',
+        name: '专业深度',
+        description: '完成岗位工作所需的专业知识和技术深度',
+        levels: [
+          { score: 1, label: '基础级', desc: '简单、重复性工作，仅需基础培训即可胜任' },
+          { score: 2, label: '熟练级', desc: '需掌握特定操作流程和标准，有一定经验要求' },
+          { score: 3, label: '专业级', desc: '需系统性专业知识和2-3年相关领域经验' },
+          { score: 4, label: '资深级', desc: '需某一领域深度专长和5年以上经验，能解决复杂问题' },
+          { score: 5, label: '专家级', desc: '需跨领域专业知识和行业前沿认知，是领域内的技术权威' },
+          { score: 6, label: '大师级', desc: '在公司/行业内具有不可替代的专业权威，定义标准和方向' }
+        ]
+      },
+      {
+        id: 'management',
+        name: '管理广度',
+        description: '岗位在组织管理、协调资源方面的职责范围',
+        levels: [
+          { score: 1, label: '无管理职责', desc: '仅对自己的工作负责，无下属' },
+          { score: 2, label: '任务协调', desc: '偶尔协调同事完成临时任务，无直接管理权' },
+          { score: 3, label: '团队主管', desc: '管理3-8人的小团队，负责日常排班和工作分配' },
+          { score: 4, label: '部门管理', desc: '管理一个完整职能团队（8-20人），负责人员发展和绩效' },
+          { score: 5, label: '多部门管理', desc: '管理多个职能团队或业务单元，涉及跨部门协调' },
+          { score: 6, label: '组织领导', desc: '领导整个业务板块或公司级组织，塑造组织战略和文化' }
+        ]
+      },
+      {
+        id: 'communication',
+        name: '沟通协调',
+        description: '岗位所需的沟通复杂度和利益相关方管理能力',
+        levels: [
+          { score: 1, label: '基础沟通', desc: '与同事进行简单的日常工作沟通' },
+          { score: 2, label: '信息传递', desc: '需要向客户或上级准确传达信息，处理常规询问' },
+          { score: 3, label: '协商说服', desc: '需要与内外多方协商，说服他人配合或达成共识' },
+          { score: 4, label: '冲突管理', desc: '处理复杂利益冲突，协调对立诉求，寻求平衡方案' },
+          { score: 5, label: '战略沟通', desc: '代表公司对外谈判，影响合作方决策，涉及重大商业利益' },
+          { score: 6, label: '生态影响', desc: '需要影响行业规则、政策或建立长期战略合作关系' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'problem',
+    name: '解决问题',
+    weight: 25,
+    description: '岗位面临的挑战复杂度和思维要求',
+    subFactors: [
+      {
+        id: 'thinking',
+        name: '思维复杂度',
+        description: '解决问题所需要的思维层次和创造性',
+        levels: [
+          { score: 1, label: '执行型', desc: '按照既定流程操作，几乎不需要自主判断' },
+          { score: 2, label: '选择型', desc: '在有限的已知选项中选择最佳方案' },
+          { score: 3, label: '分析型', desc: '需要分析多因素，从无到有地设计和优化流程' },
+          { score: 4, label: '创新型', desc: '面对全新或模糊的问题，需要创造性地定义和解决' },
+          { score: 5, label: '战略型', desc: '在高度不确定环境中做决策，影响组织长期方向' },
+          { score: 6, label: '愿景型', desc: '预见行业趋势，定义新的商业模式或战略范式' }
+        ]
+      },
+      {
+        id: 'environment',
+        name: '环境复杂度',
+        description: '工作环境的标准化程度和变化频率',
+        levels: [
+          { score: 1, label: '高度标准化', desc: '流程和规则非常明确，极少出现例外情况' },
+          { score: 2, label: '轻度变化', desc: '偶尔有变化，但有明确的参照和处理方法' },
+          { score: 3, label: '中度复杂', desc: '经常面临变化，需要灵活调整策略' },
+          { score: 4, label: '高复杂度', desc: '环境快速变化且缺乏参照，需要持续适应和创新' },
+          { score: 5, label: '极端复杂', desc: '多变量交织、高度不确定，涉及跨国/跨文化/跨监管环境' },
+          { score: 6, label: '混沌环境', desc: '行业剧变期或公司转型期，规则需要被重新定义' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'impact',
+    name: '职责影响',
+    weight: 25,
+    description: '岗位对组织业绩和战略的影响力',
+    subFactors: [
+      {
+        id: 'autonomy',
+        name: '决策自由度',
+        description: '岗位在行动和决策上的自主权限',
+        levels: [
+          { score: 1, label: '严格受控', desc: '所有行动需上级批准，几乎无自主决策空间' },
+          { score: 2, label: '流程内自主', desc: '在既定流程内有一定操作灵活性' },
+          { score: 3, label: '目标导向', desc: '上级给定目标，自主决定实现方式和路径' },
+          { score: 4, label: '策略自主', desc: '可自主制定策略方向，仅需事后汇报' },
+          { score: 5, label: '战略决策', desc: '参与制定组织战略，对关键资源有决定权' },
+          { score: 6, label: '最高决策', desc: '对组织方向和重大投资有最终决策权' }
+        ]
+      },
+      {
+        id: 'scope',
+        name: '影响范围',
+        description: '岗位决策和行动的影响广度',
+        levels: [
+          { score: 1, label: '个人/任务', desc: '仅影响自身或单次任务的结果' },
+          { score: 2, label: '团队', desc: '影响一个团队的工作效率或成果' },
+          { score: 3, label: '部门', desc: '影响整个部门的目标达成和运营质量' },
+          { score: 4, label: '多部门', desc: '影响多个部门间的协作效率和业务结果' },
+          { score: 5, label: '业务板块', desc: '影响一个完整业务线的营收和战略方向' },
+          { score: 6, label: '全公司', desc: '影响公司整体业绩、品牌和长期竞争力' }
+        ]
+      },
+      {
+        id: 'nature',
+        name: '影响性质',
+        description: '岗位产生的是间接辅助影响还是直接价值创造',
+        levels: [
+          { score: 1, label: '辅助性', desc: '提供后勤保障或信息支持，间接支持业务' },
+          { score: 2, label: '操作性', desc: '直接执行业务操作，影响服务/产品交付质量' },
+          { score: 3, label: '管控性', desc: '通过计划、监控、风控等手段保障业务目标达成' },
+          { score: 4, label: '增值性', desc: '通过专业判断和策略直接创造额外价值' },
+          { score: 5, label: '变革性', desc: '推动重大变革，显著改变业务模式或组织效能' },
+          { score: 6, label: '开创性', desc: '开辟新业务、新市场或新盈利模式' }
+        ]
+      }
+    ]
+  }
+];
+
+// Grade mapping: score ranges → grades
+const GRADE_MAP = [
+  { min: 0, max: 30, grade: 'G1', level: '基层', levelClass: 'level-1', bandMin: 0.70, bandMid: 0.85, bandMax: 1.00 },
+  { min: 31, max: 45, grade: 'G2', level: '基层', levelClass: 'level-2', bandMin: 0.78, bandMid: 0.93, bandMax: 1.08 },
+  { min: 46, max: 60, grade: 'G3', level: '基层', levelClass: 'level-2', bandMin: 0.88, bandMid: 1.05, bandMax: 1.22 },
+  { min: 61, max: 75, grade: 'G4', level: '中层', levelClass: 'level-3', bandMin: 1.00, bandMid: 1.18, bandMax: 1.36 },
+  { min: 76, max: 90, grade: 'G5', level: '中层', levelClass: 'level-3', bandMin: 1.15, bandMid: 1.35, bandMax: 1.55 },
+  { min: 91, max: 105, grade: 'G6', level: '中层', levelClass: 'level-4', bandMin: 1.32, bandMid: 1.55, bandMax: 1.78 },
+  { min: 106, max: 125, grade: 'G7', level: '高层', levelClass: 'level-5', bandMin: 1.52, bandMid: 1.78, bandMax: 2.04 },
+  { min: 126, max: 150, grade: 'G8', level: '高层', levelClass: 'level-6', bandMin: 1.75, bandMid: 2.05, bandMax: 2.35 }
+];
+
+// ==================== STATE MANAGEMENT ====================
+let state = {
+  page: 'landing', // landing, hr-dashboard, hr-jobs, hr-evaluators, hr-links, hr-import, hr-results, evaluator
+  currentEval: null, // evaluator session data
+  jobs: [],
+  evaluators: [],
+  evaluations: [], // collected evaluations from evaluators
+};
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('jev_state');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      state = { ...state, ...parsed };
+    }
+  } catch(e) { console.warn('Load state error:', e); }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('jev_state', JSON.stringify({
+      jobs: state.jobs,
+      evaluators: state.evaluators,
+      evaluations: state.evaluations,
+    }));
+  } catch(e) { console.warn('Save state error:', e); }
+}
+
+function resetAll() {
+  if (!confirm('确认要清除所有数据吗？此操作不可恢复！')) return;
+  localStorage.removeItem('jev_state');
+  state.jobs = [];
+  state.evaluators = [];
+  state.evaluations = [];
+  state.page = 'landing';
+  state.currentEval = null;
+  render();
+}
+
+// ==================== URL ROUTING ====================
+function getRouteFromURL() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('mode') === 'eval') {
+    const taskId = params.get('task');
+    const evalId = params.get('evaluator');
+    if (taskId && evalId) {
+      return { page: 'evaluator', taskId, evalId };
+    }
+  }
+  return null;
+}
+
+// ==================== TOAST ====================
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast toast-' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ==================== MODAL ====================
+function showModal(html) {
+  document.getElementById('modal-content').innerHTML = html;
+  document.getElementById('modal-overlay').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('show');
+}
+
+// ==================== UTILITY ====================
+function genId() { return 'id_' + Date.now() + '_' + Math.random().toString(36).substr(2,6); }
+
+function getGrade(score) {
+  return GRADE_MAP.find(g => score >= g.min && score <= g.max) || GRADE_MAP[GRADE_MAP.length - 1];
+}
+
+function calcJobScores(jobId) {
+  const evals = state.evaluations.filter(e => e.jobId === jobId);
+  if (evals.length === 0) return null;
+  // Average scores across evaluators
+  const subScores = {};
+  FACTORS.forEach(f => {
+    f.subFactors.forEach(sf => {
+      const key = sf.id;
+      const vals = evals.map(e => e.scores[key]).filter(v => v != null);
+      subScores[key] = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0;
+    });
+  });
+  // Factor scores
+  let totalScore = 0;
+  const factorScores = {};
+  FACTORS.forEach(f => {
+    const subSum = f.subFactors.reduce((s,sf) => s + (subScores[sf.id]||0), 0);
+    const factorScore = (subSum / f.subFactors.length) * (f.weight / 100);
+    factorScores[f.id] = factorScore;
+    totalScore += factorScore;
+  });
+  return { subScores, factorScores, totalScore: Math.round(totalScore * 10) / 10, evaluatorCount: evals.length };
+}
+
+// ==================== RENDER ENGINE ====================
+function render() {
+  const route = getRouteFromURL();
+  if (route) {
+    state.page = 'evaluator';
+    state.currentEval = route;
+  }
+  const app = document.getElementById('app');
+  switch(state.page) {
+    case 'landing': app.innerHTML = renderLanding(); break;
+    case 'hr-dashboard': app.innerHTML = renderHRLayout(renderHRDashboard()); break;
+    case 'hr-jobs': app.innerHTML = renderHRLayout(renderHRJobs()); break;
+    case 'hr-evaluators': app.innerHTML = renderHRLayout(renderHREvaluators()); break;
+    case 'hr-links': app.innerHTML = renderHRLayout(renderHRLinks()); break;
+    case 'hr-import': app.innerHTML = renderHRLayout(renderHRImport()); break;
+    case 'hr-results': app.innerHTML = renderHRLayout(renderHRResults()); break;
+    case 'evaluator': app.innerHTML = renderEvaluatorPage(); break;
+  }
+  // Post-render hooks
+  if (state.page === 'hr-results') initCharts();
+}
+
+// ==================== LANDING PAGE ====================
+function renderLanding() {
+  return `
+    <div class="landing">
+      <h1>🏢 岗位价值评估系统</h1>
+      <p>基于 Hay 方法论的多维度岗位价值量化评估工具</p>
+      <div class="landing-cards">
+        <div class="card landing-card" onclick="enterHR()">
+          <div class="icon">📊</div>
+          <h3>HR 管理后台</h3>
+          <p>创建岗位、管理评委、查看评估结果</p>
+        </div>
+        <div class="card landing-card" onclick="showToast('请从HR后台生成的链接进入打分','warning')">
+          <div class="icon">✍️</div>
+          <h3>评委打分入口</h3>
+          <p>通过HR分享的专属链接进入打分</p>
+        </div>
+      </div>
+    </div>`;
+}
+
+function enterHR() {
+  state.page = 'hr-dashboard';
+  render();
+}
+
+// ==================== HR LAYOUT ====================
+function renderHRLayout(content) {
+  const navItems = [
+    { id: 'hr-dashboard', icon: '📊', label: '总览' },
+    { id: 'hr-jobs', icon: '📋', label: '岗位管理' },
+    { id: 'hr-evaluators', icon: '👥', label: '评委管理' },
+    { id: 'hr-links', icon: '🔗', label: '生成链接' },
+    { id: 'hr-import', icon: '📥', label: '数据回收' },
+    { id: 'hr-results', icon: '📈', label: '评估结果' },
+  ];
+  return `
+    <div class="layout">
+      <div class="sidebar">
+        <div class="sidebar-brand">
+          <h2>🏢 岗位价值评估</h2>
+          <span>Hay Methodology</span>
+        </div>
+        ${navItems.map(n => `
+          <div class="nav-item ${state.page===n.id?'active':''}" onclick="state.page='${n.id}';render()">
+            <span>${n.icon}</span><span>${n.label}</span>
+          </div>
+        `).join('')}
+        <div style="padding:20px;margin-top:auto">
+          <button class="btn btn-outline btn-sm" style="width:100%;color:#94a3b8;border-color:#334155" onclick="state.page='landing';render()">← 返回首页</button>
+          <button class="btn btn-danger btn-sm" style="width:100%;margin-top:8px" onclick="resetAll()">清除所有数据</button>
+        </div>
+      </div>
+      <div class="main">${content}</div>
+    </div>`;
+}
+
+// ==================== HR DASHBOARD ====================
+function renderHRDashboard() {
+  const totalJobs = state.jobs.length;
+  const totalEvals = state.evaluators.length;
+  const collectedCount = state.evaluations.length;
+  const expectedCount = totalJobs * totalEvals;
+  const pct = expectedCount ? Math.round(collectedCount / expectedCount * 100) : 0;
+
+  // Jobs with scores
+  const scoredJobs = state.jobs.map(j => {
+    const scores = calcJobScores(j.id);
+    return { ...j, scores };
+  }).sort((a,b) => (b.scores?.totalScore||0) - (a.scores?.totalScore||0));
+
+  return `
+    <h2 style="margin-bottom:20px">📊 评估总览</h2>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="num">${totalJobs}</div>
+        <div class="label">评估岗位</div>
+      </div>
+      <div class="stat-card">
+        <div class="num">${totalEvals}</div>
+        <div class="label">评委人数</div>
+      </div>
+      <div class="stat-card">
+        <div class="num">${pct}%</div>
+        <div class="label">回收进度</div>
+      </div>
+    </div>
+    ${expectedCount > 0 ? `
+    <div class="card">
+      <div class="card-header"><h3>回收进度</h3><span style="color:var(--text-muted);font-size:13px">${collectedCount} / ${expectedCount} 份</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>` : ''}
+    ${scoredJobs.length > 0 ? `
+    <div class="card">
+      <div class="card-header"><h3>岗位排名（按点数）</h3></div>
+      <table>
+        <tr><th>排名</th><th>岗位</th><th>部门</th><th>评估份数</th><th>总点数</th><th>职级</th><th>层级</th></tr>
+        ${scoredJobs.map((j,i) => {
+          const g = j.scores ? getGrade(j.scores.totalScore) : null;
+          return `<tr>
+            <td>${i+1}</td><td><strong>${j.name}</strong></td><td>${j.department||'-'}</td>
+            <td>${j.scores?.evaluatorCount||0}</td>
+            <td><strong>${j.scores?.totalScore||'-'}</strong></td>
+            <td>${g?`<span class="level-tag ${g.levelClass}">${g.grade}</span>`:'<span class="badge badge-gray">待评估</span>'}</td>
+            <td>${g?g.level:'-'}</td>
+          </tr>`;
+        }).join('')}
+      </table>
+    </div>` : `
+    <div class="card" style="text-align:center;padding:40px;color:var(--text-muted)">
+      <p style="font-size:16px;margin-bottom:12px">还没有评估数据</p>
+      <p>请先在「岗位管理」中添加岗位，然后在「评委管理」中添加评委，<br>再通过「生成链接」发送给评委打分。</p>
+    </div>`}
+  `;
+}
+
+// ==================== HR JOBS ====================
+function renderHRJobs() {
+  return `
+    <h2 style="margin-bottom:20px">📋 岗位管理</h2>
+    <div class="card">
+      <div class="card-header"><h3>已添加岗位（${state.jobs.length}）</h3>
+        <button class="btn btn-primary" onclick="showAddJobModal()">+ 添加岗位</button>
+      </div>
+      ${state.jobs.length === 0 ? '<p style="color:var(--text-muted);text-align:center;padding:20px">暂无岗位，点击右上角添加</p>' :
+      state.jobs.map(j => `
+        <div class="job-card">
+          <div>
+            <strong style="font-size:15px">${j.name}</strong>
+            <span class="badge badge-blue" style="margin-left:8px">${j.department||'未设部门'}</span>
+            ${j.description ? `<p style="font-size:13px;color:var(--text-muted);margin-top:4px">${j.description}</p>` : ''}
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-outline btn-sm" onclick="showEditJobModal('${j.id}')">编辑</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteJob('${j.id}')">删除</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    ${state.jobs.length > 0 ? `
+    <div class="card">
+      <div class="card-header"><h3>批量导入岗位</h3></div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">格式：每行一个岗位，岗位名称 | 部门（可选）| 简要描述（可选）</p>
+      <textarea id="batch-import" rows="4" placeholder="物流专员 | 运营部 | 负责日常物流调度&#10;客服经理 | 客服部 | 管理5人客服团队&#10;财务主管 | 财务部"></textarea>
+      <button class="btn btn-primary" style="margin-top:10px" onclick="batchImportJobs()">导入</button>
+    </div>` : ''}`;
+}
+
+function showAddJobModal() {
+  showModal(`
+    <h3>添加岗位</h3>
+    <div class="form-group"><label>岗位名称 *</label><input id="m-job-name" placeholder="如：物流专员"></div>
+    <div class="form-group"><label>所属部门</label><input id="m-job-dept" placeholder="如：运营部"></div>
+    <div class="form-group"><label>岗位简述</label><textarea id="m-job-desc" rows="3" placeholder="主要职责概述"></textarea></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="addJob()">添加</button>
+    </div>
+  `);
+}
+
+function addJob() {
+  const name = document.getElementById('m-job-name').value.trim();
+  if (!name) { showToast('请输入岗位名称','error'); return; }
+  state.jobs.push({
+    id: genId(),
+    name,
+    department: document.getElementById('m-job-dept').value.trim(),
+    description: document.getElementById('m-job-desc').value.trim()
+  });
+  saveState(); closeModal(); render();
+  showToast('岗位已添加');
+}
+
+function showEditJobModal(id) {
+  const j = state.jobs.find(x => x.id === id);
+  if (!j) return;
+  showModal(`
+    <h3>编辑岗位</h3>
+    <div class="form-group"><label>岗位名称 *</label><input id="m-job-name" value="${j.name}"></div>
+    <div class="form-group"><label>所属部门</label><input id="m-job-dept" value="${j.department||''}"></div>
+    <div class="form-group"><label>岗位简述</label><textarea id="m-job-desc" rows="3">${j.description||''}</textarea></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="editJob('${id}')">保存</button>
+    </div>
+  `);
+}
+
+function editJob(id) {
+  const j = state.jobs.find(x => x.id === id);
+  if (!j) return;
+  const name = document.getElementById('m-job-name').value.trim();
+  if (!name) { showToast('请输入岗位名称','error'); return; }
+  j.name = name;
+  j.department = document.getElementById('m-job-dept').value.trim();
+  j.description = document.getElementById('m-job-desc').value.trim();
+  saveState(); closeModal(); render();
+  showToast('岗位已更新');
+}
+
+function deleteJob(id) {
+  if (!confirm('确认删除此岗位？相关的评估数据也会被清除。')) return;
+  state.jobs = state.jobs.filter(x => x.id !== id);
+  state.evaluations = state.evaluations.filter(e => e.jobId !== id);
+  saveState(); render();
+  showToast('岗位已删除');
+}
+
+function batchImportJobs() {
+  const text = document.getElementById('batch-import').value.trim();
+  if (!text) { showToast('请输入岗位数据','error'); return; }
+  const lines = text.split('\n').filter(l => l.trim());
+  let count = 0;
+  lines.forEach(line => {
+    const parts = line.split('|').map(s => s.trim());
+    if (parts[0]) {
+      state.jobs.push({
+        id: genId(),
+        name: parts[0],
+        department: parts[1] || '',
+        description: parts[2] || ''
+      });
+      count++;
+    }
+  });
+  saveState(); render();
+  showToast(`已导入 ${count} 个岗位`);
+}
+
+// ==================== HR EVALUATORS ====================
+function renderHREvaluators() {
+  return `
+    <h2 style="margin-bottom:20px">👥 评委管理</h2>
+    <div class="card">
+      <div class="card-header"><h3>评委列表（${state.evaluators.length}）</h3>
+        <button class="btn btn-primary" onclick="showAddEvaluatorModal()">+ 添加评委</button>
+      </div>
+      ${state.evaluators.length === 0 ? '<p style="color:var(--text-muted);text-align:center;padding:20px">暂无评委，点击右上角添加</p>' :
+      `<table>
+        <tr><th>姓名</th><th>角色</th><th>备注</th><th>已提交</th><th>操作</th></tr>
+        ${state.evaluators.map(ev => {
+          const submitted = state.evaluations.filter(e => e.evaluatorId === ev.id).length;
+          return `<tr>
+            <td><strong>${ev.name}</strong></td>
+            <td>${ev.role||'-'}</td>
+            <td style="color:var(--text-muted)">${ev.note||'-'}</td>
+            <td>${submitted} / ${state.jobs.length}</td>
+            <td><button class="btn btn-danger btn-sm" onclick="deleteEvaluator('${ev.id}')">删除</button></td>
+          </tr>`;
+        }).join('')}
+      </table>`}
+    </div>`;
+}
+
+function showAddEvaluatorModal() {
+  showModal(`
+    <h3>添加评委</h3>
+    <div class="form-row">
+      <div class="form-group"><label>姓名 *</label><input id="m-ev-name" placeholder="如：张总"></div>
+      <div class="form-group"><label>角色</label><select id="m-ev-role">
+        <option value="HR">HR</option><option value="业务负责人">业务负责人</option>
+        <option value="高管">高管</option><option value="其他">其他</option>
+      </select></div>
+    </div>
+    <div class="form-group"><label>备注</label><input id="m-ev-note" placeholder="如：运营VP、分管缅甸业务"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="addEvaluator()">添加</button>
+    </div>
+  `);
+}
+
+function addEvaluator() {
+  const name = document.getElementById('m-ev-name').value.trim();
+  if (!name) { showToast('请输入评委姓名','error'); return; }
+  state.evaluators.push({
+    id: genId(),
+    name,
+    role: document.getElementById('m-ev-role').value,
+    note: document.getElementById('m-ev-note').value.trim()
+  });
+  saveState(); closeModal(); render();
+  showToast('评委已添加');
+}
+
+function deleteEvaluator(id) {
+  if (!confirm('确认删除此评委？')) return;
+  state.evaluators = state.evaluators.filter(x => x.id !== id);
+  state.evaluations = state.evaluations.filter(e => e.evaluatorId !== id);
+  saveState(); render();
+  showToast('评委已删除');
+}
+
+// ==================== HR LINK GENERATION ====================
+function renderHRLinks() {
+  const baseURL = window.location.origin + window.location.pathname;
+  if (state.jobs.length === 0 || state.evaluators.length === 0) {
+    return `
+      <h2 style="margin-bottom:20px">🔗 生成打分链接</h2>
+      <div class="card" style="text-align:center;padding:40px;color:var(--text-muted)">
+        <p style="font-size:16px;margin-bottom:8px">⚠️ 请先完成以下准备</p>
+        <p>1. 在「岗位管理」中添加至少1个岗位<br>
+           2. 在「评委管理」中添加至少1个评委</p>
+      </div>`;
+  }
+
+  return `
+    <h2 style="margin-bottom:20px">🔗 生成打分链接</h2>
+    <div class="card">
+      <div class="card-header"><h3>生成方式</h3></div>
+      <p style="font-size:14px;color:var(--text-muted);margin-bottom:16px">
+        为每位评委生成专属打分链接。评委通过链接打开打分页面，提交后生成数据码，发回给HR导入。
+      </p>
+      <div class="form-row">
+        <div class="form-group">
+          <label>选择评委</label>
+          <select id="link-evaluator">
+            ${state.evaluators.map((ev,i) => `<option value="${ev.id}">${ev.name} (${ev.role})</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>选择岗位范围</label>
+          <select id="link-job-scope">
+            <option value="all">全部岗位（${state.jobs.length}个）</option>
+            ${state.jobs.map(j => `<option value="${j.id}">仅：${j.name}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="generateLink()">生成链接</button>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>批量生成所有评委链接</h3></div>
+      <button class="btn btn-success" onclick="generateAllLinks()">一键生成全部</button>
+      <div id="batch-links" style="margin-top:16px"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>操作指南</h3></div>
+      <div style="font-size:14px;color:var(--text-muted);line-height:2">
+        <p><strong>Step 1：</strong>生成链接后，复制发给对应评委（微信/邮件均可）</p>
+        <p><strong>Step 2：</strong>评委打开链接，逐个岗位完成三因素评分并提交</p>
+        <p><strong>Step 3：</strong>评委提交后会看到一串「数据码」，截图或复制发回给HR</p>
+        <p><strong>Step 4：</strong>HR在「数据回收」页面粘贴数据码，导入评估结果</p>
+        <p><strong>Step 5：</strong>全部回收后在「评估结果」页面查看分析和报告</p>
+      </div>
+    </div>`;
+}
+
+function buildTaskData(evaluatorId, jobIds) {
+  const evaluator = state.evaluators.find(e => e.id === evaluatorId);
+  const jobs = jobIds.map(id => state.jobs.find(j => j.id === id)).filter(Boolean);
+  return { evaluator, jobs, timestamp: Date.now() };
+}
+
+function encodeTaskData(taskData) {
+  return btoa(unescape(encodeURIComponent(JSON.stringify(taskData))));
+}
+
+function generateLink() {
+  const evaluatorId = document.getElementById('link-evaluator').value;
+  const scope = document.getElementById('link-job-scope').value;
+  const jobIds = scope === 'all' ? state.jobs.map(j => j.id) : [scope];
+  const taskData = buildTaskData(evaluatorId, jobIds);
+  const encoded = encodeTaskData(taskData);
+  const url = `${window.location.origin}${window.location.pathname}?mode=eval&task=${encodeURIComponent(encoded)}&evaluator=${encodeURIComponent(evaluatorId)}`;
+  
+  showModal(`
+    <h3>✅ 链接已生成</h3>
+    <p style="font-size:14px;color:var(--text-muted);margin-bottom:12px">将以下链接发送给 <strong>${taskData.evaluator.name}</strong></p>
+    <div class="data-code" style="word-break:break-all;font-size:12px;cursor:pointer" onclick="this.select();document.execCommand('copy');showToast('链接已复制')">${url}</div>
+    <div style="margin-top:16px;text-align:right">
+      <button class="btn btn-primary" onclick="navigator.clipboard.writeText('${url}');showToast('链接已复制')">复制链接</button>
+    </div>
+  `);
+}
+
+function generateAllLinks() {
+  const container = document.getElementById('batch-links');
+  let html = '';
+  state.evaluators.forEach(ev => {
+    const taskData = buildTaskData(ev.id, state.jobs.map(j => j.id));
+    const encoded = encodeTaskData(taskData);
+    const url = `${window.location.origin}${window.location.pathname}?mode=eval&task=${encodeURIComponent(encoded)}&evaluator=${encodeURIComponent(ev.id)}`;
+    html += `
+      <div class="job-card" style="cursor:default">
+        <div><strong>${ev.name}</strong> <span class="badge badge-blue">${ev.role}</span></div>
+        <button class="btn btn-outline btn-sm" onclick="navigator.clipboard.writeText('${url}');showToast('${ev.name}的链接已复制')">复制链接</button>
+      </div>`;
+  });
+  container.innerHTML = html;
+  showToast('已生成全部链接');
+}
+
+// ==================== HR IMPORT ====================
+function renderHRImport() {
+  const collected = state.evaluations.length;
+  const expected = state.jobs.length * state.evaluators.length;
+  const byEvaluator = {};
+  state.evaluations.forEach(ev => {
+    const evaluator = state.evaluators.find(e => e.id === ev.evaluatorId);
+    const name = evaluator ? evaluator.name : '未知';
+    if (!byEvaluator[name]) byEvaluator[name] = { total: 0, jobs: [] };
+    byEvaluator[name].total++;
+    byEvaluator[name].jobs.push(state.jobs.find(j => j.id === ev.jobId)?.name || '未知');
+  });
+
+  return `
+    <h2 style="margin-bottom:20px">📥 数据回收</h2>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="num">${collected}</div><div class="label">已回收</div></div>
+      <div class="stat-card"><div class="num">${expected}</div><div class="label">总计</div></div>
+      <div class="stat-card"><div class="num">${expected ? Math.round(collected/expected*100) : 0}%</div><div class="label">完成率</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>导入评委数据</h3></div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">将评委发回的数据码粘贴到下方输入框，点击导入</p>
+      <textarea id="import-code" rows="6" placeholder="将评委提交的数据码粘贴在这里..."></textarea>
+      <button class="btn btn-primary" style="margin-top:10px" onclick="importEvaluation()">导入数据</button>
+    </div>
+    ${Object.keys(byEvaluator).length > 0 ? `
+    <div class="card">
+      <div class="card-header"><h3>已回收明细</h3></div>
+      <table>
+        <tr><th>评委</th><th>已提交份数</th><th>覆盖岗位</th></tr>
+        ${Object.entries(byEvaluator).map(([name, data]) => `
+          <tr><td><strong>${name}</strong></td><td>${data.total}</td><td style="font-size:13px">${data.jobs.join('、')}</td></tr>
+        `).join('')}
+      </table>
+    </div>` : ''}`;
+}
+
+function importEvaluation() {
+  const code = document.getElementById('import-code').value.trim();
+  if (!code) { showToast('请粘贴数据码','error'); return; }
+  try {
+    const decoded = decodeURIComponent(escape(atob(code)));
+    const data = JSON.parse(decoded);
+    
+    if (!data.evaluatorId || !data.jobId || !data.scores) {
+      throw new Error('数据格式不正确');
+    }
+    
+    // Check if already exists
+    const existing = state.evaluations.findIndex(e => e.evaluatorId === data.evaluatorId && e.jobId === data.jobId);
+    if (existing >= 0) {
+      if (!confirm('该评委对该岗位已有评分记录，是否覆盖？')) return;
+      state.evaluations[existing] = data;
+    } else {
+      state.evaluations.push(data);
+    }
+    
+    saveState();
+    document.getElementById('import-code').value = '';
+    render();
+    
+    const jobName = state.jobs.find(j => j.id === data.jobId)?.name || '未知岗位';
+    const evalName = state.evaluators.find(e => e.id === data.evaluatorId)?.name || '未知评委';
+    showToast(`✅ 成功导入 ${evalName} 对「${jobName}」的评分`);
+  } catch(e) {
+    showToast('数据码解析失败，请检查是否完整复制','error');
+    console.error('Import error:', e);
+  }
+}
+
+// ==================== HR RESULTS ====================
+function renderHRResults() {
+  const scoredJobs = state.jobs.map(j => {
+    const scores = calcJobScores(j.id);
+    const grade = scores ? getGrade(scores.totalScore) : null;
+    return { ...j, scores, grade };
+  }).sort((a,b) => (b.scores?.totalScore||0) - (a.scores?.totalScore||0));
+
+  if (scoredJobs.length === 0 || !scoredJobs.some(j => j.scores)) {
+    return `
+      <h2 style="margin-bottom:20px">📈 评估结果</h2>
+      <div class="card" style="text-align:center;padding:40px;color:var(--text-muted)">
+        <p>暂无可展示的结果。请先完成数据回收。</p>
+      </div>`;
+  }
+
+  // Find base salary reference (first job's midpoint = 1.0)
+  const baseGrade = GRADE_MAP.find(g => g.bandMid === 1.0);
+
+  return `
+    <h2 style="margin-bottom:20px">📈 评估结果分析</h2>
+    <div class="tab-bar">
+      <div class="tab active" onclick="switchResultTab('ranking',this)">岗位排名</div>
+      <div class="tab" onclick="switchResultTab('detail',this)">岗位详情</div>
+      <div class="tab" onclick="switchResultTab('compare',this)">对比分析</div>
+      <div class="tab" onclick="switchResultTab('salary',this)">薪酬带宽</div>
+    </div>
+    <div id="result-ranking">
+      <div class="card">
+        <div class="card-header"><h3>岗位价值排名</h3>
+          <button class="btn btn-outline btn-sm" onclick="exportResults()">📥 导出数据</button>
+        </div>
+        <table>
+          <tr><th>排名</th><th>岗位</th><th>部门</th><th>评委数</th><th>总点数</th><th>职级</th><th>层级</th></tr>
+          ${scoredJobs.map((j,i) => j.scores ? `
+            <tr>
+              <td>${i+1}</td>
+              <td><strong>${j.name}</strong></td>
+              <td>${j.department||'-'}</td>
+              <td>${j.scores.evaluatorCount}</td>
+              <td><strong>${j.scores.totalScore}</strong></td>
+              <td><span class="level-tag ${j.grade.levelClass}">${j.grade.grade}</span></td>
+              <td>${j.grade.level}</td>
+            </tr>
+          ` : '').join('')}
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>岗位点数对比</h3></div>
+        <div style="height:300px"><canvas id="chart-ranking"></canvas></div>
+      </div>
+    </div>
+    <div id="result-detail" class="hidden">
+      <div class="card">
+        <div class="card-header"><h3>查看岗位详情</h3></div>
+        <select id="detail-job-select" onchange="showJobDetail(this.value)" style="max-width:300px">
+          ${scoredJobs.filter(j=>j.scores).map(j => `<option value="${j.id}">${j.name} (${j.scores.totalScore}分)</option>`).join('')}
+        </select>
+      </div>
+      <div id="detail-content"></div>
+    </div>
+    <div id="result-compare" class="hidden">
+      <div class="card">
+        <div class="card-header"><h3>多岗位雷达图对比</h3></div>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">选择要对比的岗位（最多5个）</p>
+        <div id="compare-checks">
+          ${scoredJobs.filter(j=>j.scores).map(j => `
+            <label style="display:inline-flex;align-items:center;gap:6px;margin-right:16px;margin-bottom:8px;cursor:pointer;font-size:14px">
+              <input type="checkbox" class="compare-check" value="${j.id}" ${scoredJobs.indexOf(j)<3?'checked':''}> ${j.name}
+            </label>
+          `).join('')}
+        </div>
+        <button class="btn btn-primary" style="margin-top:12px" onclick="updateCompareChart()">刷新图表</button>
+      </div>
+      <div class="card"><div style="height:400px"><canvas id="chart-compare"></canvas></div></div>
+    </div>
+    <div id="result-salary" class="hidden">
+      <div class="card">
+        <div class="card-header"><h3>薪酬带宽建议</h3></div>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">
+          输入公司基准岗位月薪（与 G4 对应的中间值），系统按带宽系数计算各岗位薪资区间
+        </p>
+        <div class="form-group" style="max-width:300px">
+          <label>基准月薪（元）</label>
+          <input id="base-salary" type="number" value="15000" onchange="updateSalaryTable()">
+        </div>
+      </div>
+      <div class="card">
+        <table>
+          <tr><th>岗位</th><th>点数</th><th>职级</th><th>月薪下限</th><th>月薪中位</th><th>月薪上限</th><th>年薪范围</th></tr>
+          <tbody id="salary-table-body">
+            ${renderSalaryRows(15000, scoredJobs)}
+          </tbody>
+        </table>
+      </div>
+      <div class="card"><div style="height:300px"><canvas id="chart-salary"></canvas></div></div>
+    </div>`;
+}
+
+function renderSalaryRows(base, jobs) {
+  return jobs.filter(j=>j.scores).map(j => {
+    const g = j.grade;
+    const min = Math.round(base * g.bandMin);
+    const mid = Math.round(base * g.bandMid);
+    const max = Math.round(base * g.bandMax);
+    return `<tr>
+      <td><strong>${j.name}</strong></td>
+      <td>${j.scores.totalScore}</td>
+      <td><span class="level-tag ${g.levelClass}">${g.grade}</span></td>
+      <td>¥${min.toLocaleString()}</td>
+      <td>¥${mid.toLocaleString()}</td>
+      <td>¥${max.toLocaleString()}</td>
+      <td>¥${(min*13).toLocaleString()} - ¥${(max*13).toLocaleString()}</td>
+    </tr>`;
+  }).join('');
+}
+
+function updateSalaryTable() {
+  const base = parseInt(document.getElementById('base-salary').value) || 15000;
+  const scoredJobs = state.jobs.map(j => {
+    const scores = calcJobScores(j.id);
+    return { ...j, scores, grade: scores ? getGrade(scores.totalScore) : null };
+  }).filter(j => j.scores).sort((a,b) => b.scores.totalScore - a.scores.totalScore);
+  document.getElementById('salary-table-body').innerHTML = renderSalaryRows(base, scoredJobs);
+}
+
+function switchResultTab(tab, el) {
+  document.querySelectorAll('#app .tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['ranking','detail','compare','salary'].forEach(t => {
+    document.getElementById('result-'+t).classList.toggle('hidden', t !== tab);
+  });
+  if (tab === 'ranking') setTimeout(initCharts, 50);
+  if (tab === 'detail') {
+    const sel = document.getElementById('detail-job-select');
+    if (sel) showJobDetail(sel.value);
+  }
+  if (tab === 'compare') setTimeout(updateCompareChart, 50);
+  if (tab === 'salary') setTimeout(() => { updateSalaryTable(); initSalaryChart(); }, 50);
+}
+
+function showJobDetail(jobId) {
+  const job = state.jobs.find(j => j.id === jobId);
+  const scores = calcJobScores(jobId);
+  const grade = getGrade(scores.totalScore);
+  
+  let html = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:20px">
+        <div>
+          <h2>${job.name}</h2>
+          <p style="color:var(--text-muted)">${job.department||'未设部门'} · ${job.description||''}</p>
+        </div>
+        <div style="text-align:center">
+          <div style="font-size:36px;font-weight:700;color:var(--primary)">${scores.totalScore}</div>
+          <span class="level-tag ${grade.levelClass}">${grade.grade} · ${grade.level}</span>
+        </div>
+      </div>
+    </div>
+    <div class="card"><div style="height:300px"><canvas id="chart-detail-radar"></canvas></div></div>`;
+  
+  // Individual evaluator scores
+  const evals = state.evaluations.filter(e => e.evaluatorId).map(evId => {
+    const evaluator = state.evaluators.find(e => e.id === evId);
+    return evaluator;
+  });
+  
+  html += `<div class="card"><div class="card-header"><h3>各评委打分明细</h3></div><table>
+    <tr><th>评委</th>${FACTORS.map(f => f.subFactors.map(sf => `<th>${sf.name}</th>`).join('')).join('')}<th>加权总分</th></tr>`;
+  
+  const evalRecords = state.evaluations.filter(e => e.jobId === jobId);
+  evalRecords.forEach(er => {
+    const evaluator = state.evaluators.find(e => e.id === er.evaluatorId);
+    let total = 0;
+    FACTORS.forEach(f => {
+      const subSum = f.subFactors.reduce((s,sf) => s + (er.scores[sf.id]||0), 0);
+      total += (subSum / f.subFactors.length) * (f.weight / 100);
+    });
+    html += `<tr><td><strong>${evaluator?.name||'未知'}</strong> <span class="badge badge-gray">${evaluator?.role||''}</span></td>`;
+    FACTORS.forEach(f => f.subFactors.forEach(sf => {
+      html += `<td>${er.scores[sf.id]||'-'}</td>`;
+    }));
+    html += `<td><strong>${Math.round(total*10)/10}</strong></td></tr>`;
+  });
+  
+  // Average row
+  html += `<tr style="background:#f0f9ff;font-weight:600"><td>平均值</td>`;
+  FACTORS.forEach(f => f.subFactors.forEach(sf => {
+    html += `<td>${scores.subScores[sf.id]?.toFixed(1)||'-'}</td>`;
+  }));
+  html += `<td>${scores.totalScore}</td></tr>`;
+  
+  html += `</table></div>`;
+  
+  document.getElementById('detail-content').innerHTML = html;
+  
+  // Draw radar chart
+  setTimeout(() => {
+    const ctx = document.getElementById('chart-detail-radar')?.getContext('2d');
+    if (!ctx) return;
+    new Chart(ctx, {
+      type: 'radar',
+      data: {
+        labels: FACTORS.flatMap(f => f.subFactors.map(sf => sf.name)),
+        datasets: [{
+          label: job.name,
+          data: FACTORS.flatMap(f => f.subFactors.map(sf => scores.subScores[sf.id]||0)),
+          backgroundColor: 'rgba(37,99,235,.15)',
+          borderColor: '#2563eb',
+          borderWidth: 2,
+          pointBackgroundColor: '#2563eb'
+        }]
+      },
+      options: {
+        scales: { r: { min: 0, max: 6, ticks: { stepSize: 1 } } },
+        plugins: { legend: { position: 'bottom' } }
+      }
+    });
+  }, 50);
+}
+
+let chartInstances = {};
+function initCharts() {
+  // Destroy old instances
+  Object.values(chartInstances).forEach(c => c.destroy());
+  chartInstances = {};
+  
+  // Ranking bar chart
+  const scoredJobs = state.jobs.map(j => ({...j, scores:calcJobScores(j.id), grade:j.scores?getGrade(j.scores.totalScore):null}))
+    .filter(j=>j.scores).sort((a,b)=>b.scores.totalScore-a.scores.totalScore);
+  
+  if (scoredJobs.length > 0) {
+    const ctx = document.getElementById('chart-ranking')?.getContext('2d');
+    if (ctx) {
+      const colors = ['#3b82f6','#8b5cf6','#06b6d4','#10b981','#f59e0b','#ef4444','#ec4899','#6366f1'];
+      chartInstances.ranking = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: scoredJobs.map(j => j.name),
+          datasets: [{
+            label: '岗位总点数',
+            data: scoredJobs.map(j => j.scores.totalScore),
+            backgroundColor: scoredJobs.map((_,i) => colors[i%colors.length]+'33'),
+            borderColor: scoredJobs.map((_,i) => colors[i%colors.length]),
+            borderWidth: 2,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true, title: { display: true, text: '点数' } } }
+        }
+      });
+    }
+  }
+}
+
+function updateCompareChart() {
+  const checked = [...document.querySelectorAll('.compare-check:checked')].map(c => c.value).slice(0,5);
+  if (checked.length < 2) { showToast('请至少选择2个岗位','warning'); return; }
+  
+  if (chartInstances.compare) chartInstances.compare.destroy();
+  
+  const colors = ['#2563eb','#dc2626','#059669','#d97706','#7c3aed'];
+  const datasets = checked.map((jobId, i) => {
+    const scores = calcJobScores(jobId);
+    const job = state.jobs.find(j => j.id === jobId);
+    return {
+      label: job.name,
+      data: FACTORS.flatMap(f => f.subFactors.map(sf => scores?.subScores[sf.id]||0)),
+      backgroundColor: colors[i%colors.length]+'22',
+      borderColor: colors[i%colors.length],
+      borderWidth: 2,
+      pointBackgroundColor: colors[i%colors.length]
+    };
+  });
+  
+  const ctx = document.getElementById('chart-compare')?.getContext('2d');
+  if (ctx) {
+    chartInstances.compare = new Chart(ctx, {
+      type: 'radar',
+      data: {
+        labels: FACTORS.flatMap(f => f.subFactors.map(sf => sf.name)),
+        datasets
+      },
+      options: {
+        scales: { r: { min: 0, max: 6, ticks: { stepSize: 1 } } },
+        plugins: { legend: { position: 'bottom' } }
+      }
+    });
+  }
+}
+
+function initSalaryChart() {
+  if (chartInstances.salary) chartInstances.salary.destroy();
+  const base = parseInt(document.getElementById('base-salary')?.value) || 15000;
+  const scoredJobs = state.jobs.map(j => ({...j, scores:calcJobScores(j.id), grade:j.scores?getGrade(j.scores.totalScore):null}))
+    .filter(j=>j.scores).sort((a,b)=>a.scores.totalScore-b.scores.totalScore);
+  
+  const ctx = document.getElementById('chart-salary')?.getContext('2d');
+  if (ctx && scoredJobs.length) {
+    chartInstances.salary = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: scoredJobs.map(j => `${j.name}(${j.grade.grade})`),
+        datasets: [
+          { label: '月薪下限', data: scoredJobs.map(j => Math.round(base*j.grade.bandMin)), backgroundColor: '#dbeafe', borderRadius: 4 },
+          { label: '月薪中位', data: scoredJobs.map(j => Math.round(base*j.grade.bandMid)), backgroundColor: '#3b82f6', borderRadius: 4 },
+          { label: '月薪上限', data: scoredJobs.map(j => Math.round(base*j.grade.bandMax)), backgroundColor: '#1d4ed8', borderRadius: 4 },
+        ]
+      },
+      options: {
+        plugins: { legend: { position: 'bottom' } },
+        scales: { y: { beginAtZero: true, ticks: { callback: v => '¥'+v.toLocaleString() } } }
+      }
+    });
+  }
+}
+
+function exportResults() {
+  const scoredJobs = state.jobs.map(j => {
+    const scores = calcJobScores(j.id);
+    const grade = scores ? getGrade(scores.totalScore) : null;
+    return { ...j, scores, grade };
+  }).filter(j => j.scores).sort((a,b) => b.scores.totalScore - a.scores.totalScore);
+  
+  let csv = '\uFEFF排名,岗位,部门,评委数,总点数,职级,层级\n';
+  scoredJobs.forEach((j,i) => {
+    csv += `${i+1},${j.name},${j.department||''},${j.scores.evaluatorCount},${j.scores.totalScore},${j.grade.grade},${j.grade.level}\n`;
+  });
+  
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = '岗位价值评估结果.csv'; a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV已导出');
+}
+
+// ==================== EVALUATOR PAGE ====================
+function renderEvaluatorPage() {
+  const { taskId, evalId } = state.currentEval;
+  let taskData;
+  try {
+    taskData = JSON.parse(decodeURIComponent(escape(atob(taskId))));
+  } catch(e) {
+    return `<div class="card" style="margin:40px;text-align:center"><h2>⚠️ 链接无效</h2><p style="color:var(--text-muted);margin-top:12px">请确认链接完整且未被篡改</p></div>`;
+  }
+  
+  const { evaluator, jobs } = taskData;
+  if (!evaluator || !jobs || jobs.length === 0) {
+    return `<div class="card" style="margin:40px;text-align:center"><h2>⚠️ 任务数据不完整</h2></div>`;
+  }
+  
+  // Check if this is a "view code" state (already submitted)
+  const submittedData = sessionStorage.getItem('jev_submitted_' + evalId);
+  
+  return `
+    <div class="eval-header">
+      <h1>✍️ 岗位价值评估</h1>
+      <p>评委：${evaluator.name}（${evaluator.role||'评委'}）· 共 ${jobs.length} 个岗位待评估</p>
+    </div>
+    <div id="eval-progress" class="card">
+      <div class="card-header">
+        <h3>评估进度</h3>
+        <span id="progress-text">0 / ${jobs.length}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="eval-progress-bar" style="width:0%"></div></div>
+    </div>
+    ${submittedData ? `
+      <div class="card" style="border-color:var(--success)">
+        <h3 style="color:var(--success);margin-bottom:12px">✅ 您已完成评估</h3>
+        <p style="font-size:14px;color:var(--text-muted);margin-bottom:12px">请将以下数据码复制并发送给HR：</p>
+        <div class="data-code">${submittedData}</div>
+        <div style="margin-top:12px">
+          <button class="btn btn-primary" onclick="navigator.clipboard.writeText(\`${submittedData}\`);showToast('数据码已复制')">复制数据码</button>
+        </div>
+        <p style="font-size:13px;color:var(--text-muted);margin-top:12px">💡 提示：您也可以重新评分，提交后将覆盖之前的数据</p>
+        <button class="btn btn-outline" style="margin-top:8px" onclick="sessionStorage.removeItem('jev_submitted_${evalId}');render()">重新评分</button>
+      </div>
+    ` : ''}
+    <div id="eval-jobs">
+      ${jobs.map((job, idx) => `
+        <div class="card" id="eval-job-${idx}" style="${submittedData?'display:none':''}">
+          <div class="card-header">
+            <h3>岗位 ${idx+1}/${jobs.length}：${job.name}</h3>
+            <span class="badge badge-blue">${job.department||''}</span>
+          </div>
+          ${job.description ? `<p style="font-size:14px;color:var(--text-muted);margin-bottom:16px">${job.description}</p>` : ''}
+          ${FACTORS.map(f => `
+            <div class="factor-section">
+              <h3>${f.name} <span class="factor-weight">权重 ${f.weight}%</span></h3>
+              <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">${f.description}</p>
+              ${f.subFactors.map(sf => `
+                <div class="score-card">
+                  <h4>${sf.name}</h4>
+                  <div class="desc">${sf.description}</div>
+                  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px">
+                    ${sf.levels.map(lv => `
+                      <div class="scale-option" id="opt-${idx}-${sf.id}-${lv.score}" onclick="selectScore(${idx},'${sf.id}',${lv.score})">
+                        <div style="font-weight:600;font-size:14px">${lv.score}分 · ${lv.label}</div>
+                        <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${lv.desc}</div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `).join('')}
+          <div style="text-align:right;margin-top:8px">
+            <button class="btn btn-success" onclick="submitJobScore(${idx})">提交此岗位评分 ✓</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <div id="eval-all-submit" class="hidden" style="margin-top:20px">
+      <div class="card" style="text-align:center;padding:30px;border-color:var(--success)">
+        <h3 style="color:var(--success);margin-bottom:16px">🎉 所有岗位评分已完成！</h3>
+        <p style="color:var(--text-muted);margin-bottom:16px">点击下方按钮生成数据码，将数据码发送给HR即可</p>
+        <button class="btn btn-primary btn-lg" onclick="generateFinalCode()">生成数据码</button>
+      </div>
+    </div>`;
+}
+
+// Track evaluator scores
+let evalScores = {}; // { jobIndex: { subFactorId: score } }
+
+function selectScore(jobIdx, sfId, score) {
+  if (!evalScores[jobIdx]) evalScores[jobIdx] = {};
+  evalScores[jobIdx][sfId] = score;
+  
+  // Update UI
+  const job = getCurrentEvalJob(jobIdx);
+  if (job) {
+    job.subFactors?.forEach(sf => {
+      for (let i = 1; i <= 6; i++) {
+        const el = document.getElementById(`opt-${jobIdx}-${sf.id}-${i}`);
+        if (el) el.classList.toggle('selected', evalScores[jobIdx]?.[sf.id] === i);
+      }
+    });
+  }
+  
+  // Special: need to find all subFactors across all factors
+  FACTORS.forEach(f => f.subFactors.forEach(sf => {
+    for (let i = 1; i <= 6; i++) {
+      const el = document.getElementById(`opt-${jobIdx}-${sf.id}-${i}`);
+      if (el) el.classList.toggle('selected', evalScores[jobIdx]?.[sf.id] === i);
+    }
+  }));
+}
+
+function getCurrentEvalJob(idx) {
+  // Not needed with the flat approach above
+  return null;
+}
+
+function submitJobScore(jobIdx) {
+  const scores = evalScores[jobIdx] || {};
+  const allSubFactors = FACTORS.flatMap(f => f.subFactors.map(sf => sf.id));
+  const unanswered = allSubFactors.filter(sf => !scores[sf]);
+  
+  if (unanswered.length > 0) {
+    showToast('请完成所有维度的评分后再提交','error');
+    return;
+  }
+  
+  // Mark as submitted visually
+  const card = document.getElementById(`eval-job-${jobIdx}`);
+  if (card) {
+    card.style.borderColor = 'var(--success)';
+    card.style.opacity = '0.6';
+    card.style.pointerEvents = 'none';
+    // Scroll to next or show completion
+    const nextCard = document.getElementById(`eval-job-${jobIdx+1}`);
+    if (nextCard) {
+      nextCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+  
+  updateEvalProgress();
+  showToast(`岗位 ${jobIdx+1} 评分已提交`);
+}
+
+function updateEvalProgress() {
+  const taskData = getEvalTaskData();
+  if (!taskData) return;
+  const total = taskData.jobs.length;
+  let submitted = 0;
+  for (let i = 0; i < total; i++) {
+    if (evalScores[i]) {
+      const allSubFactors = FACTORS.flatMap(f => f.subFactors.map(sf => sf.id));
+      if (allSubFactors.every(sf => evalScores[i][sf])) submitted++;
+    }
+  }
+  const pct = Math.round(submitted / total * 100);
+  const bar = document.getElementById('eval-progress-bar');
+  const text = document.getElementById('progress-text');
+  if (bar) bar.style.width = pct + '%';
+  if (text) text.textContent = `${submitted} / ${total}`;
+  
+  if (submitted === total) {
+    document.getElementById('eval-all-submit')?.classList.remove('hidden');
+  }
+}
+
+function getEvalTaskData() {
+  const { taskId } = state.currentEval;
+  try {
+    return JSON.parse(decodeURIComponent(escape(atob(taskId))));
+  } catch(e) { return null; }
+}
+
+function generateFinalCode() {
+  const taskData = getEvalTaskData();
+  if (!taskData) return;
+  
+  const { evaluator, jobs } = taskData;
+  const results = jobs.map((job, idx) => {
+    const scores = evalScores[idx] || {};
+    // Validate
+    const allSubFactors = FACTORS.flatMap(f => f.subFactors.map(sf => sf.id));
+    if (!allSubFactors.every(sf => scores[sf])) {
+      showToast(`岗位「${job.name}」评分不完整，请检查`,'error');
+      return null;
+    }
+    return {
+      evaluatorId: state.currentEval.evalId,
+      jobId: job.id,
+      evaluatorName: evaluator.name,
+      jobName: job.name,
+      timestamp: Date.now(),
+      scores: { ...scores }
+    };
+  }).filter(Boolean);
+  
+  if (results.length === 0) {
+    showToast('没有有效的评分数据','error');
+    return;
+  }
+  
+  // Generate one code string containing all job evaluations
+  // Format: array of evaluation objects, base64 encoded
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify(results))));
+  
+  // Save to sessionStorage so they can see it again
+  sessionStorage.setItem('jev_submitted_' + state.currentEval.evalId, code);
+  
+  showModal(`
+    <h3>✅ 数据码已生成</h3>
+    <p style="font-size:14px;color:var(--text-muted);margin-bottom:12px">
+      请将下方数据码复制后发送给HR（${evaluator.name}，共${results.length}个岗位）
+    </p>
+    <div class="data-code" style="cursor:pointer" onclick="this.select();document.execCommand('copy');showToast('已复制')">${code}</div>
+    <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-outline" onclick="closeModal()">关闭</button>
+      <button class="btn btn-primary" onclick="navigator.clipboard.writeText(\`${code}\`);showToast('数据码已复制到剪贴板')">复制数据码</button>
+    </div>
+  `);
+}
+
+// ==================== INIT ====================
+loadState();
+render();
+
+// If on evaluator page, init progress
+if (state.page === 'evaluator') {
+  setTimeout(updateEvalProgress, 100);
+}
+</script>
+</body>
+</html>
